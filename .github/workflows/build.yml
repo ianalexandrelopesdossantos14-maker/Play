@@ -1,19 +1,22 @@
-name: Compilar Efemero Play APK
+
+name: Efemero Play 1.6.2 APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Baixar codigo-fonte
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Configurar Java 17
+      - name: Juntar arquivos
+        run: |
+          cat efemero.zip.part00 efemero.zip.part01 > fonte.zip
+          unzip -q fonte.zip
+
+      - name: Configurar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -22,25 +25,19 @@ jobs:
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Instalar ferramentas Android
+      - name: Instalar SDK
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Localizar projeto
-        run: |
-          PROJECT=$(find . -name gradlew -type f | head -n 1)
-          test -n "$PROJECT"
-          echo "PROJECT_DIR=$(dirname "$PROJECT")" >> "$GITHUB_ENV"
-
       - name: Compilar APK
         run: |
-          cd "$PROJECT_DIR"
+          cd Efemero-Play-1.6.2
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
-          name: Efemero-Play-1.6.2
+          name: Efemero-Play-1.6.2-APK
           path: '**/app/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
